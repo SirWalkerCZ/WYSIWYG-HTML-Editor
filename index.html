@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Mini WYSIWYG Editor</title>
+  <style>
+    body { font-family: sans-serif; margin: 20px; }
+    #toolbar button {
+      margin-right: 5px;
+      padding: 5px 10px;
+      border: 1px solid #aaa;
+      border-radius: 4px;
+      cursor: pointer;
+      background: #f0f0f0;
+    }
+    #container {
+      display: flex;
+      gap: 20px;
+      margin-top: 10px;
+    }
+    #editor, #source {
+      flex: 1;
+      border: 1px solid #ccc;
+      min-height: 200px;
+      padding: 10px;
+      font-family: sans-serif;
+    }
+    #source {
+      font-family: monospace;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <h2>Mini WYSIWYG Editor</h2>
+  <div id="toolbar">
+    <button onclick="document.execCommand('bold')"><b>B</b></button>
+    <button onclick="document.execCommand('italic')"><i>I</i></button>
+    <button onclick="document.execCommand('underline')"><u>U</u></button>
+    <button onclick="document.execCommand('formatBlock', false, 'h1')"><b>H1</b></button>
+    <button onclick="document.execCommand('formatBlock', false, 'h2')"><b>H2</b></button>
+    <button onclick="document.execCommand('formatBlock', false, 'h3')"><b>H3</b></button>
+    <button onclick="loadFile()">📂 Load HTML</button>
+    <button onclick="saveFile()">💾 Save HTML</button>
+    <input type="file" id="fileInput" accept=".html,.htm" style="display:none">
+  </div>
+
+  <div id="container">
+    <div id="editor" contenteditable="true">
+      Type <b>here</b>...
+    </div>
+    <textarea id="source"></textarea>
+  </div>
+
+  <script>
+    const editor = document.getElementById('editor');
+    const source = document.getElementById('source');
+
+    let isSyncingFromEditor = false;
+    let isSyncingFromSource = false;
+
+    function updateSource() {
+      if (isSyncingFromSource) return; // prevent feedback loop
+      isSyncingFromEditor = true;
+      source.value = editor.innerHTML;
+      isSyncingFromEditor = false;
+    }
+
+    function updateEditor() {
+      if (isSyncingFromEditor) return; // prevent feedback loop
+      isSyncingFromSource = true;
+      editor.innerHTML = source.value;
+      isSyncingFromSource = false;
+    }
+
+    // Editor → Source
+    editor.addEventListener('input', updateSource);
+    editor.addEventListener('keyup', updateSource);
+    editor.addEventListener('mouseup', updateSource);
+
+    // Source → Editor
+    source.addEventListener('input', updateEditor);
+
+    // Load file from disk
+    function loadFile() {
+      fileInput.click();
+    }
+
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        source.value = e.target.result;
+        updateEditor();
+      };
+      reader.readAsText(file);
+    });
+
+    // Save file to disk
+    function saveFile() {
+      const blob = new Blob([source.value], { type: "text/html" });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "document.html";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+
+      URL.revokeObjectURL(url);
+    }
+
+    // Initialize
+    updateSource();
+  </script>
+</body>
+</html>
